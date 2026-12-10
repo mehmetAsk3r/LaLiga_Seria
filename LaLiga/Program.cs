@@ -12,6 +12,7 @@ builder.Services.AddDbContext<LaLigaContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<StandingsService>();
+builder.Services.AddScoped<DemoDataSeeder>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -43,6 +44,37 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+if (args.Contains("--seed-demo-data", StringComparer.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    try
+    {
+        var targetIndex = Array.FindIndex(args, a => a.Equals("--target-database", StringComparison.OrdinalIgnoreCase));
+        var targetDatabase = targetIndex >= 0 && targetIndex + 1 < args.Length ? args[targetIndex + 1] : null;
+
+        var result = await scope.ServiceProvider
+            .GetRequiredService<DemoDataSeeder>()
+            .SeedAsync(targetDatabase);
+
+        Console.WriteLine(result.ToSummary());
+        return;
+    }
+    catch (DemoSeedConflictException ex)
+    {
+        Console.Error.WriteLine($"Demo seed çakışması: {ex.Message}");
+        Environment.ExitCode = 2;
+        return;
+    }
+    catch (Exception ex)
+    {
+        // Yapılandırma hatalarında ileti bağlantı dizesinden parça içerebilir; o yüzden yazılmaz
+        var detail = ex is ArgumentException ? "Bağlantı yapılandırması geçersiz." : ex.Message;
+        Console.Error.WriteLine($"Demo seed başarısız: {detail}");
+        Environment.ExitCode = 1;
+        return;
+    }
+}
 
 // Beklenmeyen hatalar da { message } biçiminde dönsün (ayrıntı günlüğe yazılır).
 // Not: geliştirme ortamında Visual Studio'nun ayrıntılı hata sayfası bunun önüne geçer.

@@ -1,0 +1,150 @@
+@model AdminWeeksPageViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Haftalar | La Liga Admin";
+    ViewData["TopbarTitle"] = "Haftalar";
+    ViewData["Breadcrumb"] = "Yönetim / Haftalar";
+    ViewData["ActiveNav"] = "Weeks";
+}
+
+<div class="page-head">
+    <div>
+        <span class="page-eyebrow">La Liga 2026/27</span>
+        <h1 class="page-title">Haftalar</h1>
+        <p class="page-desc">Fikstürün haftalık kapsamını ve oynanma durumunu salt okunur olarak izleyin.</p>
+    </div>
+</div>
+
+<section class="league-strip admin-summary-strip" aria-label="Hafta özeti">
+    <div class="strip-item strip-item--blue">
+        <span class="strip-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg></span>
+        <div><span class="strip-label">Fikstür haftası</span><span class="strip-value">@Model.Weeks.Count</span></div>
+    </div>
+    <div class="strip-item strip-item--navy">
+        <span class="strip-icon"><svg class="icon" aria-hidden="true"><use href="#i-ball" /></svg></span>
+        <div><span class="strip-label">Toplam maç</span><span class="strip-value">@Model.TotalMatches</span></div>
+    </div>
+    <div class="strip-item strip-item--green">
+        <span class="strip-icon"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span>
+        <div><span class="strip-label">Tamamlanan</span><span class="strip-value">@Model.FinishedMatches</span></div>
+    </div>
+    <div class="strip-item strip-item--amber">
+        <span class="strip-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg></span>
+        <div><span class="strip-label">Başlamadı</span><span class="strip-value">@Model.NotStartedMatches</span></div>
+    </div>
+</section>
+
+<section class="card-a admin-weeks-panel" aria-labelledby="weeks-table-title">
+    <div class="admin-section-head">
+        <div>
+            <span class="section-eyebrow">Fikstür kapsamı</span>
+            <h2 id="weeks-table-title">Haftalık dağılım</h2>
+        </div>
+        <span class="admin-readonly-note">Salt okunur</span>
+    </div>
+
+    @if (Model.Weeks.Count == 0)
+    {
+        <div class="table-empty admin-empty-block">
+            <strong>Hafta verisi bulunamadı</strong>
+            Henüz fikstür haftası yok.
+        </div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="admin-data-table">
+                <thead>
+                    <tr>
+                        <th>Hafta</th>
+                        <th>Toplam</th>
+                        <th>Tamamlanan</th>
+                        <th>Başlamadı</th>
+                        <th>Canlı</th>
+                        <th>Ertelendi</th>
+                        <th>Fikstür</th>
+                        <th>Oynanma</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var week in Model.WeekSummaries)
+                    {
+                        var isSelected = week.Week == Model.SelectedWeek;
+                        <tr class="@(isSelected ? "is-selected" : null)">
+                            <th scope="row">@week.Week. Hafta</th>
+                            <td>@week.MatchCount</td>
+                            <td>@week.FinishedCount</td>
+                            <td>@week.NotStartedCount</td>
+                            <td>@week.LiveCount</td>
+                            <td>@week.PostponedCount</td>
+                            <td><span class="status-text status-text--@((week.MatchCount == 10) ? "ok" : "warn")">@week.FixtureStatus</span></td>
+                            <td>@week.PlayedPercentage</td>
+                            <td><a class="btn-a btn-a--ghost btn-a--small" href="/Admin/Weeks?week=@week.Week">Maçları gör</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="card-a admin-weeks-panel admin-week-detail" aria-labelledby="selected-week-title">
+    <div class="admin-section-head">
+        <div>
+            <span class="section-eyebrow">Seçili hafta</span>
+            <h2 id="selected-week-title">@(Model.SelectedWeek == 0 ? "Hafta seçilmedi" : $"{Model.SelectedWeek}. Hafta")</h2>
+        </div>
+        @if (Model.SelectedWeek > 0)
+        {
+            <div class="admin-detail-summary">
+                <span>@Model.SelectedFixtureStatus</span>
+                <span>@Model.SelectedPlayedStatus</span>
+                <strong>@Model.PlayedPercentage</strong>
+            </div>
+        }
+    </div>
+
+    @if (Model.SelectedWeek == 0 || Model.Matches.Count == 0)
+    {
+        <div class="table-empty admin-empty-block">
+            <strong>Bu hafta için maç bulunamadı</strong>
+            Fikstür verisi geldiğinde maçlar burada listelenecek.
+        </div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="admin-data-table admin-match-data-table">
+                <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Ev sahibi</th>
+                        <th>Deplasman</th>
+                        <th>Skor</th>
+                        <th>Durum</th>
+                        <th>Stadyum</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var match in Model.Matches)
+                    {
+                        <tr>
+                            <td><strong>@match.MatchDate.ToString("dd.MM.yyyy")</strong><small>@match.MatchDate.ToString("HH:mm")</small></td>
+                            <td><span class="admin-team-inline"><partial name="_TeamCrest" model="Model.HomeCrest(match)" />@match.HomeTeamName</span></td>
+                            <td><span class="admin-team-inline"><partial name="_TeamCrest" model="Model.AwayCrest(match)" />@match.AwayTeamName</span></td>
+                            <td class="admin-score">@Model.ScoreText(match)</td>
+                            <td><span class="status-text status-text--@match.Status">@Model.StatusLabel(match.Status)</span></td>
+                            <td>@match.Stadium</td>
+                            <td>
+                                <a class="btn-a btn-a--ghost btn-a--small" href="/Match/Detail/@match.Id">Detay</a>
+                                <a class="btn-a btn-a--ghost btn-a--small" href="/Admin/Matches/Detail/@match.Id">Olaylar</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -3,6 +3,7 @@
     public class MatchViewModel
     {
         public int Id { get; set; }
+        public bool HasDetails { get; set; }
         public int Week { get; set; }
         public DateTime MatchDate { get; set; }
 

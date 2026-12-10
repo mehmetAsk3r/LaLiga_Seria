@@ -5,7 +5,7 @@
       - Title        : <title> metni, örn. "Maç Yönetimi | La Liga Admin"
       - TopbarTitle   : üst çubuktaki başlık, örn. "Maç Yönetimi"
       - Breadcrumb    : üst çubuktaki iz, örn. "Yönetim / Maçlar"
-      - ActiveNav     : sol menüde hangi öğe vurgulanacak: "Matches" ya da "Teams"
+      - ActiveNav     : sol menüde hangi öğe vurgulanacak: "Dashboard", "Matches" ya da "Teams"
 *@
 @{
     var activeNav = ViewData["ActiveNav"] as string;
@@ -52,22 +52,20 @@
 
     <!--  _AdminSidebar  -->
     <aside class="admin-sidebar" id="admin-sidebar" aria-label="Yönetim menüsü">
-        <a class="sidebar-brand" href="/Admin/Matches">
+        <a class="sidebar-brand" href="/Admin">
             <span class="brand-mark" aria-hidden="true">LL</span>
             <span class="brand-text">La Liga Admin</span>
         </a>
         <p class="sidebar-label">Yönetim</p>
         <ul class="sidebar-nav">
-            <li><span class="sidebar-link is-disabled" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Ana Sayfa<span class="soon-tag">Yakında</span></span></li>
+            <li><a class="sidebar-link @(IsActive("Dashboard") ? "is-active" : "")" href="/Admin" aria-current="@(IsActive("Dashboard") ? "page" : null)"><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg>Ana Sayfa</a></li>
             <li><a class="sidebar-link @(IsActive("Matches") ? "is-active" : "")" href="/Admin/Matches" aria-current="@(IsActive("Matches") ? "page" : null)"><svg class="icon" aria-hidden="true"><use href="#i-ball" /></svg>Maçlar</a></li>
             <li><a class="sidebar-link @(IsActive("Teams") ? "is-active" : "")" href="/Admin/Teams" aria-current="@(IsActive("Teams") ? "page" : null)"><svg class="icon" aria-hidden="true"><use href="#i-shield" /></svg>Takımlar</a></li>
-            <li><span class="sidebar-link is-disabled" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg>Haftalar<span class="soon-tag">Yakında</span></span></li>
-            <li><span class="sidebar-link is-disabled" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-table" /></svg>Puan Durumu<span class="soon-tag">Yakında</span></span></li>
-            <li><span class="sidebar-link is-disabled" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-users" /></svg>Kullanıcılar<span class="soon-tag">Yakında</span></span></li>
+            <li><a class="sidebar-link @(IsActive("Weeks") ? "is-active" : "")" href="/Admin/Weeks" aria-current="@(IsActive("Weeks") ? "page" : null)"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg>Haftalar</a></li>
+            <li><a class="sidebar-link @(IsActive("Standings") ? "is-active" : "")" href="/Admin/Standings" aria-current="@(IsActive("Standings") ? "page" : null)"><svg class="icon" aria-hidden="true"><use href="#i-table" /></svg>Puan Durumu</a></li>
         </ul>
         <div class="sidebar-foot">
             <span class="sidebar-season">Sezon 2026/27</span>
-            <span class="sidebar-link sidebar-link--logout is-disabled" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-logout" /></svg>Çıkış Yap</span>
         </div>
     </aside>
     <div class="sidebar-backdrop" data-sidebar-close></div>

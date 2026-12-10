@@ -112,6 +112,52 @@ namespace LaLiga.WebUI.Services
             using var response = await SendAsync(HttpMethod.Delete, $"api/teams/{id}");
         }
 
+        public async Task<int> AddGoalAsync(int matchId, AdminGoalInputModel input)
+        {
+            using var response = await SendAsync(HttpMethod.Post, $"api/matches/{matchId}/goals", input);
+            var result = await ReadAsync<CreatedResourceResponse>(response);
+            return result.Id;
+        }
+
+        public async Task DeleteGoalAsync(int matchId, int goalId)
+        {
+            using var response = await SendAsync(HttpMethod.Delete, $"api/matches/{matchId}/goals/{goalId}");
+        }
+
+        public async Task<int> AddCardAsync(int matchId, AdminCardInputModel input)
+        {
+            using var response = await SendAsync(HttpMethod.Post, $"api/matches/{matchId}/cards", input);
+            var result = await ReadAsync<CreatedResourceResponse>(response);
+            return result.Id;
+        }
+
+        public async Task DeleteCardAsync(int matchId, int cardId)
+        {
+            using var response = await SendAsync(HttpMethod.Delete, $"api/matches/{matchId}/cards/{cardId}");
+        }
+
+        public async Task<int> AddSubstitutionAsync(int matchId, AdminSubstitutionInputModel input)
+        {
+            using var response = await SendAsync(HttpMethod.Post, $"api/matches/{matchId}/substitutions", input);
+            var result = await ReadAsync<CreatedResourceResponse>(response);
+            return result.Id;
+        }
+
+        public async Task DeleteSubstitutionAsync(int matchId, int substitutionId)
+        {
+            using var response = await SendAsync(HttpMethod.Delete, $"api/matches/{matchId}/substitutions/{substitutionId}");
+        }
+
+        public async Task SaveStatisticAsync(int matchId, AdminStatisticInputModel input)
+        {
+            using var response = await SendAsync(HttpMethod.Put, $"api/matches/{matchId}/statistic", input);
+        }
+
+        public async Task DeleteStatisticAsync(int matchId)
+        {
+            using var response = await SendAsync(HttpMethod.Delete, $"api/matches/{matchId}/statistic");
+        }
+
         //  Ortak yardımcılar 
 
         private async Task<T> GetAsync<T>(string url)

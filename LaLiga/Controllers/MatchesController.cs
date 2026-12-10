@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text;
+using System.Data;
 using LaLiga.Context;
 using LaLiga.DTOs;
 using LaLiga.Entities;
@@ -51,7 +52,18 @@ namespace LaLiga.Controllers
                     .ToList();
             }
 
-            return Ok(matches.Select(MapMatch<MatchDto>).ToList());
+            // Detaylı maçlar tek sorguda bulunur (maç başına ayrı sorgu yok)
+            var detailedIds = (await _context.Matches
+                    .Where(m => m.Goals.Any() || m.Cards.Any() || m.Substitutions.Any() || m.Statistic != null)
+                    .Select(m => m.Id)
+                    .ToListAsync())
+                .ToHashSet();
+
+            var result = matches.Select(MapMatch<MatchDto>).ToList();
+            foreach (var dto in result)
+                dto.HasDetails = detailedIds.Contains(dto.Id);
+
+            return Ok(result);
         }
 
         // GET api/matches/week/3  (haftalık fikstür)
@@ -181,6 +193,11 @@ namespace LaLiga.Controllers
         [HttpPost]
         public async Task<ActionResult<MatchDto>> CreateMatch(MatchInputDto input)
         {
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            await AcquireWeekLockAsync(input.Week);
+
             var error = await ValidateAsync(input, null);
             if (error != null)
                 return BadRequest(new { message = error });
@@ -190,6 +207,7 @@ namespace LaLiga.Controllers
 
             _context.Matches.Add(match);
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             var saved = await _context.Matches
                 .AsNoTracking()
@@ -204,6 +222,11 @@ namespace LaLiga.Controllers
         [HttpPut("{id:int}")]
         public async Task<IActionResult> UpdateMatch(int id, MatchInputDto input)
         {
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            await AcquireWeekLockAsync(input.Week);
+
             var match = await _context.Matches.FindAsync(id);
             if (match == null)
                 return NotFound(new { message = $"{id} numaralı maç bulunamadı." });
@@ -214,7 +237,23 @@ namespace LaLiga.Controllers
 
             Apply(match, input);
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             return NoContent();
+        }
+
+        private async Task AcquireWeekLockAsync(int week)
+        {
+            var resource = $"LaLiga:match-week:{week}";
+
+            await _context.Database.ExecuteSqlInterpolatedAsync($@"
+DECLARE @lockResult int;
+EXEC @lockResult = sp_getapplock
+    @Resource = {resource},
+    @LockMode = 'Exclusive',
+    @LockOwner = 'Transaction',
+    @LockTimeout = 10000;
+IF @lockResult < 0
+    THROW 50001, 'Maç haftası kilidi alınamadı.', 1;");
         }
 
         // DELETE api/matches/5  (maçın golleri, kartları, değişiklikleri ve istatistiği veritabanında Cascade ile silinir)

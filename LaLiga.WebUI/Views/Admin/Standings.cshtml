@@ -1,0 +1,107 @@
+@model AdminStandingsPageViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Puan Durumu | La Liga Admin";
+    ViewData["TopbarTitle"] = "Puan Durumu";
+    ViewData["Breadcrumb"] = "Yönetim / Puan Durumu";
+    ViewData["ActiveNav"] = "Standings";
+}
+
+<div class="page-head">
+    <div>
+        <span class="page-eyebrow">La Liga 2026/27</span>
+        <h1 class="page-title">Puan Durumu</h1>
+        <p class="page-desc">Tamamlanan maçlardan hesaplanan salt okunur sıralama.</p>
+    </div>
+</div>
+
+@if (Model.Standings.Count == 0)
+{
+    <section class="card-a dashboard-empty" role="status">
+        <strong>Puan durumu verisi bulunamadı</strong>
+        Ligde henüz aktif takım yok.
+    </section>
+}
+else
+{
+    <section class="league-strip admin-summary-strip" aria-label="Puan durumu özeti">
+        <div class="strip-item strip-item--blue">
+            <span class="strip-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield" /></svg></span>
+            <div><span class="strip-label">Lider</span><span class="strip-value">@Model.Leader?.TeamName</span></div>
+        </div>
+        <div class="strip-item strip-item--green">
+            <span class="strip-icon"><svg class="icon" aria-hidden="true"><use href="#i-table" /></svg></span>
+            <div><span class="strip-label">Lider puanı</span><span class="strip-value">@Model.Leader?.Points</span></div>
+        </div>
+        <div class="strip-item strip-item--navy">
+            <span class="strip-icon"><svg class="icon" aria-hidden="true"><use href="#i-ball" /></svg></span>
+            <div><span class="strip-label">En fazla gol</span><span class="strip-value">@Model.BestAttack?.GoalsFor</span></div>
+        </div>
+        <div class="strip-item strip-item--amber">
+            <span class="strip-icon"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span>
+            <div><span class="strip-label">En iyi averaj</span><span class="strip-value">@AdminStandingsPageViewModel.GoalDifferenceText(Model.BestGoalDifference?.GoalDifference ?? 0)</span></div>
+        </div>
+    </section>
+
+    <section class="card-a admin-standings-panel" aria-labelledby="admin-standings-title">
+        <div class="admin-section-head">
+            <div>
+                <span class="section-eyebrow">Puan tablosu</span>
+                <h2 id="admin-standings-title">Genel sıralama</h2>
+            </div>
+            <span class="admin-readonly-note">Salt okunur</span>
+        </div>
+
+        <div class="table-scroll">
+            <table class="admin-data-table admin-standings-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Takım</th>
+                        <th>O</th>
+                        <th>G</th>
+                        <th>B</th>
+                        <th>M</th>
+                        <th>AG</th>
+                        <th>YG</th>
+                        <th>AV</th>
+                        <th>Puan</th>
+                        <th>Form</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var team in Model.Standings)
+                    {
+                        <tr>
+                            <th scope="row">@team.Position</th>
+                            <td><span class="admin-team-inline"><partial name="_TeamCrest" model="Model.CrestOf(team)" />@team.TeamName</span></td>
+                            <td>@team.Played</td>
+                            <td>@team.Won</td>
+                            <td>@team.Drawn</td>
+                            <td>@team.Lost</td>
+                            <td>@team.GoalsFor</td>
+                            <td>@team.GoalsAgainst</td>
+                            <td class="admin-goal-difference">@AdminStandingsPageViewModel.GoalDifferenceText(team.GoalDifference)</td>
+                            <td class="admin-points">@team.Points</td>
+                            <td>
+                                @if (team.Form.Count == 0)
+                                {
+                                    <span class="admin-form-empty">—</span>
+                                }
+                                else
+                                {
+                                    <span class="admin-form">
+                                        @foreach (var form in team.Form)
+                                        {
+                                            <b class="admin-form-badge admin-form-badge--@form.ToLowerInvariant()">@form</b>
+                                        }
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

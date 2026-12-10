@@ -157,6 +157,7 @@
 <!--  _CreateTeamModal (ekleme + düzenleme)  -->
 <dialog class="modal-a modal-a--wide" id="team-modal" aria-labelledby="team-modal-title">
     <form data-team-form novalidate>
+        @Html.AntiForgeryToken()
         <div class="modal-head">
             <h2 class="modal-title" id="team-modal-title">Yeni Takım Ekle</h2>
             <button type="button" class="icon-btn" data-modal-close aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>

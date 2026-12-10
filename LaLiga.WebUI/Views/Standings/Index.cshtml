@@ -202,7 +202,14 @@
                                 }
 
                                 <tr class="empty-row" data-empty-row hidden>
-                                    <td colspan="11"><strong>Bu filtreyle eşleşen takım yok</strong>Aramayı temizle ya da “Tümü” filtresini seç.</td>
+                                    @if (Model.TeamCount == 0)
+                                    {
+                                        <td colspan="11"><strong>Henüz puan durumu verisi yok</strong>Takımlar ve maç sonuçları girildiğinde tablo burada oluşacak.</td>
+                                    }
+                                    else
+                                    {
+                                        <td colspan="11"><strong>Bu filtreyle eşleşen takım yok</strong>Aramayı temizle ya da “Tümü” filtresini seç.</td>
+                                    }
                                 </tr>
                             </tbody>
                         </table>

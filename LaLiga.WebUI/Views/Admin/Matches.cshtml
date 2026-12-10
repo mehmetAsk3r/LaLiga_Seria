@@ -108,6 +108,7 @@
                             <td class="col-actions">
                                 <div class="row-actions">
                                     <a class="act-btn" href="/Match/Detail/@m.Id" title="Detay" aria-label="Detay: @m.HomeTeamName - @m.AwayTeamName"><svg class="icon" aria-hidden="true"><use href="#i-eye" /></svg></a>
+                                    <a class="act-btn" href="/Admin/Matches/Detail/@m.Id" title="Olaylar" aria-label="Olaylar: @m.HomeTeamName - @m.AwayTeamName"><svg class="icon" aria-hidden="true"><use href="#i-table" /></svg></a>
                                     <button type="button" class="act-btn" data-edit="@m.Id" title="Düzenle" aria-label="Düzenle: @m.HomeTeamName - @m.AwayTeamName"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button>
                                     <button type="button" class="act-btn act-btn--danger" data-delete="@m.Id" title="Sil" aria-label="Sil: @m.HomeTeamName - @m.AwayTeamName"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button>
                                 </div>
@@ -126,6 +127,7 @@
 
 <dialog class="modal-a" id="match-modal" aria-labelledby="match-modal-title">
     <form data-match-form novalidate>
+        @Html.AntiForgeryToken()
         <div class="modal-head">
             <h2 class="modal-title" id="match-modal-title">Yeni Maç Ekle</h2>
             <button type="button" class="icon-btn" data-modal-close aria-label="Kapat"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>

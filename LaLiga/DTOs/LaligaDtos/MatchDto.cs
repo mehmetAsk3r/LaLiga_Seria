@@ -1,4 +1,5 @@
-﻿using LaLiga.Entities;
+﻿using System.Text.Json.Serialization;
+using LaLiga.Entities;
 
 namespace LaLiga.DTOs
 {
@@ -35,5 +36,9 @@ namespace LaLiga.DTOs
         public string? Note { get; set; }
         public string? Referee { get; set; }
         public int? Attendance { get; set; }
+
+        // Gol, kart, değişiklik ya da istatistik kaydı var mı. Yalnızca GET /api/matches doldurur.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? HasDetails { get; set; }
     }
 }

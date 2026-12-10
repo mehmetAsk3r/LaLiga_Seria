@@ -1,0 +1,177 @@
+@model AdminDashboardPageViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Ana Sayfa | La Liga Admin";
+    ViewData["TopbarTitle"] = "Ana Sayfa";
+    ViewData["Breadcrumb"] = "Yönetim / Ana Sayfa";
+    ViewData["ActiveNav"] = "Dashboard";
+}
+
+<div class="page-head">
+    <div>
+        <span class="page-eyebrow">@Model.LeagueName @Model.Season</span>
+        <h1 class="page-title">Ana Sayfa</h1>
+        <p class="page-desc">Lig verilerinin güncel özeti.</p>
+    </div>
+</div>
+
+@if (Model.IsEmpty)
+{
+    <section class="card-a dashboard-empty" role="status">
+        <strong>Gösterilecek demo verisi yok</strong>
+        <span>Takım ve maç verisi girildiğinde özet burada görünecek.</span>
+    </section>
+}
+else
+{
+    <section class="dashboard-kpis" aria-label="Lig özeti">
+        <article class="dashboard-kpi dashboard-kpi--green">
+            <span class="dashboard-kpi__label">Aktif takım</span>
+            <strong>@Model.ActiveTeamCount</strong>
+            <span class="dashboard-kpi__note">Ligde oynayan</span>
+        </article>
+        <article class="dashboard-kpi dashboard-kpi--blue">
+            <span class="dashboard-kpi__label">Toplam maç</span>
+            <strong>@Model.TotalMatchCount</strong>
+            <span class="dashboard-kpi__note">Tüm haftalar</span>
+        </article>
+        <article class="dashboard-kpi dashboard-kpi--navy">
+            <span class="dashboard-kpi__label">Tamamlanan</span>
+            <strong>@Model.FinishedMatchCount</strong>
+            <span class="dashboard-kpi__note">Durumu: Tamamlandı</span>
+        </article>
+        <article class="dashboard-kpi dashboard-kpi--amber">
+            <span class="dashboard-kpi__label">Başlamadı</span>
+            <strong>@Model.NotStartedMatchCount</strong>
+            <span class="dashboard-kpi__note">Durumu: Başlamadı</span>
+        </article>
+        <article class="dashboard-kpi dashboard-kpi--red">
+            <span class="dashboard-kpi__label">Canlı</span>
+            <strong>@Model.LiveMatchCount</strong>
+            <span class="dashboard-kpi__note">Durumu: Canlı</span>
+        </article>
+        <article class="dashboard-kpi dashboard-kpi--purple">
+            <span class="dashboard-kpi__label">Detaylı maç</span>
+            <strong>@Model.DetailedMatchCount</strong>
+            <span class="dashboard-kpi__note">Olay veya istatistik kaydı olan</span>
+        </article>
+    </section>
+
+    <div class="dashboard-grid">
+        <section class="card-a dashboard-panel dashboard-panel--wide" aria-labelledby="weeks-title">
+            <div class="dashboard-panel__head">
+                <div>
+                    <span class="section-eyebrow">Fikstür özeti</span>
+                    <h2 id="weeks-title">Haftalar</h2>
+                </div>
+                <a class="btn-a btn-a--ghost" href="/Fixtures">Fikstürü gör</a>
+            </div>
+
+            @if (Model.Weeks.Count == 0)
+            {
+                <p class="dashboard-empty-inline">Henüz hafta verisi yok.</p>
+            }
+            else
+            {
+                <div class="dashboard-week-list">
+                    @foreach (var week in Model.Weeks)
+                    {
+                        <a class="dashboard-week-row" href="/Fixtures?hafta=@week.Week">
+                            <span class="dashboard-week-number">@week.Week</span>
+                            <span class="dashboard-week-main">
+                                <strong>@week.Week. Hafta</strong>
+                                <small>@week.ProgressText · @week.NotStartedCount başlamadı · @week.LiveCount canlı</small>
+                            </span>
+                            <span class="dashboard-week-status dashboard-week-status--@week.StatusText.Replace(" ", "-").ToLowerInvariant()">@week.StatusText</span>
+                        </a>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="card-a dashboard-panel" aria-labelledby="quick-title">
+            <div class="dashboard-panel__head">
+                <div>
+                    <span class="section-eyebrow">Kısayollar</span>
+                    <h2 id="quick-title">Hızlı erişim</h2>
+                </div>
+            </div>
+            <div class="dashboard-quick-links">
+                <a href="/Admin/Matches"><span>Maç yönetimi</span><b>→</b></a>
+                <a href="/Admin/Teams"><span>Takım yönetimi</span><b>→</b></a>
+                <a href="/Fixtures"><span>Kullanıcı fikstürü</span><b>→</b></a>
+                <a href="/Standings"><span>Kullanıcı puan durumu</span><b>→</b></a>
+            </div>
+        </section>
+
+        <section class="card-a dashboard-panel dashboard-panel--wide" aria-labelledby="recent-title">
+            <div class="dashboard-panel__head">
+                <div>
+                    <span class="section-eyebrow">Son kayıtlar</span>
+                    <h2 id="recent-title">Son maçlar</h2>
+                </div>
+                <a class="btn-a btn-a--ghost" href="/Admin/Matches">Tüm maçlar</a>
+            </div>
+
+            <div class="dashboard-match-list">
+                @foreach (var match in Model.RecentMatches)
+                {
+                    <a class="dashboard-match-row" href="/Match/Detail/@match.Id">
+                        <time datetime="@match.MatchDate.ToString("s")">
+                            <strong>@match.MatchDate.ToString("dd.MM")</strong>
+                            <small>@match.MatchDate.ToString("HH:mm")</small>
+                        </time>
+                        <span class="dashboard-match-team">
+                            <partial name="_TeamCrest" model="Model.HomeCrest(match)" />
+                            @match.HomeTeamName
+                        </span>
+                        <span class="dashboard-match-score">@Model.ScoreText(match)</span>
+                        <span class="dashboard-match-team dashboard-match-team--away">
+                            @match.AwayTeamName
+                            <partial name="_TeamCrest" model="Model.AwayCrest(match)" />
+                        </span>
+                        <span class="dashboard-match-status dashboard-match-status--@match.Status">@Model.StatusLabel(match.Status)</span>
+                    </a>
+                }
+            </div>
+        </section>
+
+        <section class="card-a dashboard-panel" aria-labelledby="top-title">
+            <div class="dashboard-panel__head">
+                <div>
+                    <span class="section-eyebrow">Puan tablosu</span>
+                    <h2 id="top-title">İlk 5</h2>
+                </div>
+                <a class="btn-a btn-a--ghost" href="/Standings">Tam tablo</a>
+            </div>
+
+            @if (Model.TopStandings.Count == 0)
+            {
+                <p class="dashboard-empty-inline">Puan durumu verisi yok.</p>
+            }
+            else
+            {
+                <div class="dashboard-standing-list">
+                    @foreach (var team in Model.TopStandings)
+                    {
+                        var crest = new CrestViewModel
+                        {
+                            Code = team.Code,
+                            ColorA = team.ColorA,
+                            ColorB = team.ColorB,
+                            LogoUrl = team.LogoUrl,
+                            SizeClass = "team-crest--sm"
+                        };
+                        <div class="dashboard-standing-row">
+                            <strong class="dashboard-standing-position">@team.Position</strong>
+                            <partial name="_TeamCrest" model="crest" />
+                            <span class="dashboard-standing-name">@team.TeamName</span>
+                            <span class="dashboard-standing-meta">@team.Played maç · @team.GoalDifference AV</span>
+                            <b class="dashboard-standing-points">@team.Points</b>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+}

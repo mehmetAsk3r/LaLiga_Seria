@@ -195,7 +195,9 @@
     els.del.addEventListener('close', async () => {
         if (els.del.returnValue === 'confirm' && pendingDelete !== null) {
             try {
-                const res = await fetch(`/Admin/Matches/Delete/${pendingDelete}`, { method: 'POST' });
+                const body = new FormData();
+                body.append('__RequestVerificationToken', f.__RequestVerificationToken.value);
+                const res = await fetch(`/Admin/Matches/Delete/${pendingDelete}`, { method: 'POST', body });
                 const data = await res.json();
                 if (data.ok) {
                     window.Admin.toast('Maç silindi.');

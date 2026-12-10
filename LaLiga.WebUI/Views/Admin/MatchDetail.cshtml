@@ -1,0 +1,221 @@
+@model AdminMatchDetailPageViewModel
+@{
+    Layout = "_AdminLayout";
+    var match = Model.Match;
+    var homeCrest = Model.HomeCrest();
+    var awayCrest = Model.AwayCrest();
+    var stat = match.Statistic;
+
+    ViewData["Title"] = "Maç Olayları | La Liga Admin";
+    ViewData["TopbarTitle"] = "Maç Olayları";
+    ViewData["Breadcrumb"] = "Yönetim / Maçlar / Detay";
+    ViewData["ActiveNav"] = "Matches";
+}
+
+<div class="page-head admin-detail-head">
+    <div>
+        <a class="admin-back-link" href="/Admin/Matches">← Maç yönetimine dön</a>
+        <span class="page-eyebrow">@Model.LeagueName @Model.Season · Hafta @match.Week</span>
+        <h1 class="page-title">@match.HomeTeamName - @match.AwayTeamName</h1>
+        <p class="page-desc">Gol, kart, oyuncu değişikliği ve maç istatistiklerini yönetin.</p>
+    </div>
+    <a class="btn-a btn-a--secondary" href="/Match/Detail/@match.Id">Kullanıcı görünümü</a>
+</div>
+
+<section class="card-a admin-match-hero" aria-label="Maç özeti">
+    <div class="admin-match-hero__team">
+        <partial name="_TeamCrest" model="homeCrest" />
+        <strong>@match.HomeTeamName</strong>
+        <small>Ev sahibi</small>
+    </div>
+    <div class="admin-match-hero__score">
+        <span class="admin-match-status">@Model.StatusLabel</span>
+        <strong>@(match.HasScore ? $"{match.HomeScore} - {match.AwayScore}" : "—")</strong>
+        <small>Hafta @match.Week · @match.MatchDate.ToString("dd.MM.yyyy HH:mm")</small>
+    </div>
+    <div class="admin-match-hero__team">
+        <partial name="_TeamCrest" model="awayCrest" />
+        <strong>@match.AwayTeamName</strong>
+        <small>Deplasman</small>
+    </div>
+    <div class="admin-match-hero__meta">
+        <span>@match.Stadium</span>
+        <span>@match.City</span>
+    </div>
+</section>
+
+<nav class="admin-detail-tabs" aria-label="Maç yönetim bölümleri">
+    <button type="button" class="is-active" data-tab="goals">Goller <span>@match.Goals.Count</span></button>
+    <button type="button" data-tab="cards">Kartlar <span>@match.Cards.Count</span></button>
+    <button type="button" data-tab="substitutions">Değişiklikler <span>@match.Substitutions.Count</span></button>
+    <button type="button" data-tab="statistics">İstatistikler <span>@(stat is null ? 0 : 1)</span></button>
+</nav>
+
+<div class="admin-detail-alert" data-detail-alert role="alert" hidden></div>
+@if (Model.ScoreWarning is { } scoreWarning)
+{
+    <p class="admin-detail-note" data-score-warning role="status">@scoreWarning</p>
+}
+@if (!Model.CanEditEvents)
+{
+    <p class="admin-detail-note">Bu maçın durumu <strong>@Model.StatusLabel</strong>. Olay eklemek için maçın Canlı veya Tamamlandı durumunda olması gerekir.</p>
+}
+
+<div class="admin-detail-tab-panels">
+    <section class="card-a admin-event-panel is-active" data-tab-panel="goals">
+        <div class="admin-section-head">
+            <div><span class="section-eyebrow">Maç olayları</span><h2>Goller</h2></div>
+        </div>
+        <div class="admin-event-list">
+            @if (match.Goals.Count == 0)
+            {
+                <p class="admin-empty-inline">Bu maçta gol kaydı yok.</p>
+            }
+            else
+            {
+                @foreach (var goal in match.Goals.OrderBy(item => item.Minute))
+                {
+                    <div class="admin-event-row">
+                        <span class="admin-event-minute">@goal.Minute'</span>
+                        <span class="admin-event-main"><strong>@goal.PlayerName</strong><small>@goal.TeamName@(string.IsNullOrWhiteSpace(goal.AssistPlayerName) ? "" : $" · Asist: {goal.AssistPlayerName}")</small></span>
+                        <button type="button" class="btn-a btn-a--danger btn-a--small" data-delete-url="/Admin/Matches/Detail/@match.Id/Goals/Delete/@goal.Id" data-delete-label="gol">Sil</button>
+                    </div>
+                }
+            }
+        </div>
+        <form class="admin-event-form @(Model.CanEditEvents ? "" : "is-disabled")" data-event-form="goal" action="/Admin/Matches/Detail/@match.Id/Goals" method="post">
+            @Html.AntiForgeryToken()
+            <select class="select-a" name="TeamId" required>
+                <option value="">Takım</option>
+                <option value="@match.HomeTeamId">@match.HomeTeamName</option>
+                <option value="@match.AwayTeamId">@match.AwayTeamName</option>
+            </select>
+            <input class="input-a" name="PlayerName" placeholder="Oyuncu" required maxlength="100">
+            <input class="input-a" name="Minute" type="number" min="1" max="130" placeholder="Dakika" required>
+            <input class="input-a" name="AssistPlayerName" placeholder="Asist (opsiyonel)" maxlength="100">
+            <input class="input-a" name="Detail" placeholder="Detay (opsiyonel)" maxlength="100">
+            <button class="btn-a btn-a--primary" type="submit">Gol ekle</button>
+        </form>
+    </section>
+
+    <section class="card-a admin-event-panel" data-tab-panel="cards" hidden>
+        <div class="admin-section-head">
+            <div><span class="section-eyebrow">Maç olayları</span><h2>Kartlar</h2></div>
+        </div>
+        <div class="admin-event-list">
+            @if (match.Cards.Count == 0)
+            {
+                <p class="admin-empty-inline">Bu maçta kart kaydı yok.</p>
+            }
+            else
+            {
+                @foreach (var card in match.Cards.OrderBy(item => item.Minute))
+                {
+                    <div class="admin-event-row">
+                        <span class="admin-card-mark admin-card-mark--@card.CardType">@(card.CardType == CardType.Red ? "Kırmızı" : "Sarı")</span>
+                        <span class="admin-event-minute">@card.Minute'</span>
+                        <span class="admin-event-main"><strong>@card.PlayerName</strong><small>@card.TeamName@(string.IsNullOrWhiteSpace(card.Reason) ? "" : $" · {card.Reason}")</small></span>
+                        <button type="button" class="btn-a btn-a--danger btn-a--small" data-delete-url="/Admin/Matches/Detail/@match.Id/Cards/Delete/@card.Id" data-delete-label="kart">Sil</button>
+                    </div>
+                }
+            }
+        </div>
+        <form class="admin-event-form @(Model.CanEditEvents ? "" : "is-disabled")" data-event-form="card" action="/Admin/Matches/Detail/@match.Id/Cards" method="post">
+            @Html.AntiForgeryToken()
+            <select class="select-a" name="TeamId" required>
+                <option value="">Takım</option>
+                <option value="@match.HomeTeamId">@match.HomeTeamName</option>
+                <option value="@match.AwayTeamId">@match.AwayTeamName</option>
+            </select>
+            <input class="input-a" name="PlayerName" placeholder="Oyuncu" required maxlength="100">
+            <input class="input-a" name="Minute" type="number" min="1" max="130" placeholder="Dakika" required>
+            <select class="select-a" name="CardType">
+                <option value="Yellow">Sarı kart</option>
+                <option value="Red">Kırmızı kart</option>
+            </select>
+            <input class="input-a" name="Reason" placeholder="Sebep (opsiyonel)" maxlength="100">
+            <button class="btn-a btn-a--primary" type="submit">Kart ekle</button>
+        </form>
+    </section>
+
+    <section class="card-a admin-event-panel" data-tab-panel="substitutions" hidden>
+        <div class="admin-section-head">
+            <div><span class="section-eyebrow">Maç olayları</span><h2>Oyuncu değişiklikleri</h2></div>
+        </div>
+        <div class="admin-event-list">
+            @if (match.Substitutions.Count == 0)
+            {
+                <p class="admin-empty-inline">Bu maçta oyuncu değişikliği yok.</p>
+            }
+            else
+            {
+                @foreach (var substitution in match.Substitutions.OrderBy(item => item.Minute))
+                {
+                    <div class="admin-event-row">
+                        <span class="admin-event-minute">@substitution.Minute'</span>
+                        <span class="admin-event-main"><strong>@substitution.PlayerIn ← @substitution.PlayerOut</strong><small>@substitution.TeamName</small></span>
+                        <button type="button" class="btn-a btn-a--danger btn-a--small" data-delete-url="/Admin/Matches/Detail/@match.Id/Substitutions/Delete/@substitution.Id" data-delete-label="değişiklik">Sil</button>
+                    </div>
+                }
+            }
+        </div>
+        <form class="admin-event-form @(Model.CanEditEvents ? "" : "is-disabled")" data-event-form="substitution" action="/Admin/Matches/Detail/@match.Id/Substitutions" method="post">
+            @Html.AntiForgeryToken()
+            <select class="select-a" name="TeamId" required>
+                <option value="">Takım</option>
+                <option value="@match.HomeTeamId">@match.HomeTeamName</option>
+                <option value="@match.AwayTeamId">@match.AwayTeamName</option>
+            </select>
+            <input class="input-a" name="PlayerIn" placeholder="Giren oyuncu" required maxlength="100">
+            <input class="input-a" name="PlayerOut" placeholder="Çıkan oyuncu" required maxlength="100">
+            <input class="input-a" name="Minute" type="number" min="1" max="130" placeholder="Dakika" required>
+            <button class="btn-a btn-a--primary" type="submit">Değişiklik ekle</button>
+        </form>
+    </section>
+
+    <section class="card-a admin-event-panel" data-tab-panel="statistics" hidden>
+        <div class="admin-section-head">
+            <div><span class="section-eyebrow">Maç verileri</span><h2>Maç istatistikleri</h2></div>
+            @if (stat is not null)
+            {
+                <button type="button" class="btn-a btn-a--danger btn-a--small" data-delete-url="/Admin/Matches/Detail/@match.Id/Statistic/Delete" data-delete-label="istatistik">İstatistiği sil</button>
+            }
+        </div>
+        @if (stat is null)
+        {
+            <p class="admin-empty-inline">Bu maç için istatistik kaydı yok.@(Model.CanEditEvents ? " Aşağıdaki formu doldurup kaydederek oluşturabilirsiniz." : "")</p>
+        }
+        <form class="admin-stat-form@(Model.CanEditEvents ? "" : "is-disabled")" data-event-form="statistic" action="/Admin/Matches/Detail/@match.Id/Statistic" method="post">
+            @Html.AntiForgeryToken()
+            <div class="admin-stat-grid">
+                <label>Ev topa sahip olma<input class="input-a" name="HomePossession" type="number" min="0" max="100" value="@(stat?.HomePossession ?? 0)" required></label>
+                <label>Ev şut<input class="input-a" name="HomeShots" type="number" min="0" max="100" value="@(stat?.HomeShots ?? 0)" required></label>
+                <label>Dep şut<input class="input-a" name="AwayShots" type="number" min="0" max="100" value="@(stat?.AwayShots ?? 0)" required></label>
+                <label>Ev isabetli şut<input class="input-a" name="HomeShotsOnTarget" type="number" min="0" max="100" value="@(stat?.HomeShotsOnTarget ?? 0)" required></label>
+                <label>Dep isabetli şut<input class="input-a" name="AwayShotsOnTarget" type="number" min="0" max="100" value="@(stat?.AwayShotsOnTarget ?? 0)" required></label>
+                <label>Ev pas<input class="input-a" name="HomePasses" type="number" min="0" max="2000" value="@(stat?.HomePasses ?? 0)" required></label>
+                <label>Dep pas<input class="input-a" name="AwayPasses" type="number" min="0" max="2000" value="@(stat?.AwayPasses ?? 0)" required></label>
+                <label>Ev pas yüzdesi<input class="input-a" name="HomePassAccuracy" type="number" min="0" max="100" value="@(stat?.HomePassAccuracy ?? 0)" required></label>
+                <label>Dep pas yüzdesi<input class="input-a" name="AwayPassAccuracy" type="number" min="0" max="100" value="@(stat?.AwayPassAccuracy ?? 0)" required></label>
+                <label>Ev korner<input class="input-a" name="HomeCorners" type="number" min="0" max="50" value="@(stat?.HomeCorners ?? 0)" required></label>
+                <label>Dep korner<input class="input-a" name="AwayCorners" type="number" min="0" max="50" value="@(stat?.AwayCorners ?? 0)" required></label>
+                <label>Ev faul<input class="input-a" name="HomeFouls" type="number" min="0" max="100" value="@(stat?.HomeFouls ?? 0)" required></label>
+                <label>Dep faul<input class="input-a" name="AwayFouls" type="number" min="0" max="100" value="@(stat?.AwayFouls ?? 0)" required></label>
+                <label>Ev ofsayt<input class="input-a" name="HomeOffsides" type="number" min="0" max="50" value="@(stat?.HomeOffsides ?? 0)" required></label>
+                <label>Dep ofsayt<input class="input-a" name="AwayOffsides" type="number" min="0" max="50" value="@(stat?.AwayOffsides ?? 0)" required></label>
+            </div>
+            <button class="btn-a btn-a--primary" type="submit">İstatistikleri kaydet</button>
+        </form>
+        @if (!Model.CanEditEvents)
+        {
+            <p class="admin-empty-inline">Maç durumu olay ve istatistik düzenlemeye uygun değil.</p>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        window.AdminMatchDetail = { matchId: @match.Id };
+    </script>
+    <script src="~/js/admin-match-detail.js" asp-append-version="true"></script>
+}
