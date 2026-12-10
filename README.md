@@ -2,9 +2,7 @@
 
 A football league application built as two separate projects: an ASP.NET Core 8 Web API that owns the data and the rules, and an MVC front end that consumes it over HTTP.
 
-<!-- Add a screenshot: upload it to docs/ and replace this line with ![Standings](docs/standings.png) -->
-
-This project is based on a case study from the training I received at M&Y Yazılım Eğitim Akademi, under the guidance of Murat Yücedağ and Erhan Gündüz. The case asked for a Serie A application; I built it for La Liga instead, wrote the code myself, and extended the API beyond the minimum so the front end could match the instructor's five UI designs one to one.
+This project is based on a case study from the training I received at M&Y Yazılım Eğitim Akademi, under the guidance of Murat Yücedağ and Erhan Gündüz. The case asked for a Serie A application; I built it for La Liga instead and extended the API beyond the minimum so the front end could match the instructor's five UI designs one to one.
 
 ## Image
 <img width="1438" height="796" alt="image" src="https://github.com/user-attachments/assets/688f9634-e51c-45db-9628-761b09f2cfbd" />
@@ -17,8 +15,11 @@ This project is based on a case study from the training I received at M&Y Yazıl
 
 ### Admin panel
 
+- __Dashboard:__ team and match counts, a summary of each week, the latest matches and the top five of the table
 - __Matches:__ list with server-side filtering, plus create, edit and delete
+- __Match events:__ add and remove goals, cards and substitutions, and save match statistics
 - __Teams:__ list with sorting and filters, plus create, edit and delete
+- __Weeks and standings:__ fixtures week by week and the calculated league table
 - __Rules:__ every write goes through the API's business rules, and the API's error messages are shown next to the related form field
 
 ### Business rules enforced by the API
@@ -46,11 +47,11 @@ LaLiga/            Web API
   Controllers/     Teams, Matches, MatchEvents, Standings, Weeks
   Entities/        Team, Match, MatchGoal, MatchCard, Substitution, MatchStatistic
   DTOs/            request and response models
-  Services/        StandingsService
+  Services/        StandingsService, DemoDataSeeder
   Context/         LaLigaContext
 
 LaLiga.WebUI/      MVC front end
-  Controllers/     Standings, Fixtures, Match, Admin
+  Controllers/     Standings, Fixtures, Match, Admin, Home
   ViewModels/      page models and the API client
   Filters/         ApiExceptionFilter
 ```
@@ -78,34 +79,57 @@ LaLiga.WebUI/      MVC front end
 ### Prerequisites
 
 - .NET 8 SDK
-- SQL Server (Express or LocalDB)
+- SQL Server (Express)
+- EF Core command line tool, version 8, and a trusted development certificate:
+
+```bash
+dotnet tool install --global dotnet-ef --version 8.0.31
+dotnet dev-certs https --trust
+```
 
 ### Setup
 
+All commands run from the repository root.
+
 ```bash
-git clone https://github.com/Aksaka7/LaLiga_Seria.git
+git clone https://github.com/mehmetAsk3r/LaLiga_Seria.git
 cd LaLiga_Seria
 ```
 
-1. Set your connection string in `LaLiga/appsettings.json` under `ConnectionStrings:DefaultConnection`.
+1. Point the API to your own SQL Server. User Secrets keeps this out of the repository; change `Server=` to match your instance:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=LaLigaDb_Demo;Trusted_Connection=True;TrustServerCertificate=True" --project LaLiga
+```
+
+The `ConnectionStrings__DefaultConnection` environment variable works too.
+
 2. Create the database:
 
 ```bash
-cd LaLiga
-dotnet ef database update
+dotnet ef database update --project LaLiga
 ```
 
-3. Start both projects. In Visual Studio, set multiple startup projects; from the command line, run each in its own terminal:
+3. Load the sample data (optional): 22 teams and 30 matches over three weeks, five of them with goals, cards, substitutions and statistics.
 
 ```bash
-dotnet run --project LaLiga
-dotnet run --project LaLiga.WebUI
+dotnet run --project LaLiga --launch-profile https -- --seed-demo-data --target-database LaLigaDb_Demo
+```
+
+The seeder never runs on a normal start. It only writes to a database whose name starts with `LaLigaDb_` and that is empty or holds nothing but the sample data. It never updates or deletes records, so if you edit the sample data it stops and reports a conflict.
+
+4. Start both projects. In Visual Studio, set multiple startup projects; from the command line, run each in its own terminal:
+
+```bash
+dotnet run --project LaLiga --launch-profile https
+dotnet run --project LaLiga.WebUI --launch-profile https
 ```
 
 - __API and Swagger:__ https://localhost:7171/swagger
 - __Web UI:__ https://localhost:7278
+- __Admin panel:__ https://localhost:7278/Admin
 
-The Web UI reads the API address from `LaLiga.WebUI/appsettings.json` (`ApiSettings:BaseUrl`). The database starts empty; add teams and matches from the admin panel.
+The Web UI reads the API address from `LaLiga.WebUI/appsettings.json` (`ApiSettings:BaseUrl`). The `ApiSettings__BaseUrl` environment variable overrides it.
 
 ## What I learned
 
@@ -117,6 +141,12 @@ The Web UI reads the API address from `LaLiga.WebUI/appsettings.json` (`ApiSetti
 ## Status
 
 Complete. All case requirements and all five UI screens are implemented.
+
+### Known limitations
+
+- There is no authentication or authorization, so this is not ready for production.
+- Adding or removing a goal does not change the match score; the score is edited on the match itself.
+- The interface is in Turkish.
 
 ## Acknowledgements
 
